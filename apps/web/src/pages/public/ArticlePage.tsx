@@ -33,6 +33,18 @@ export default function ArticlePage() {
   const t = useT()
   const { data: article, isLoading, error } = useQuery({ ...articleQuery(lang, slug ?? ''), enabled: !!slug })
   useCountView(article?.id, location.key)
+  useEffect(() => {
+    if (!article?.id) return
+    const params = new URLSearchParams(location.search)
+    if (params.get('utm_source') !== 'footballfront' || params.get('utm_medium') !== 'share') return
+    const channel = params.get('utm_content')
+    if (!['whatsapp', 'facebook', 'x', 'telegram', 'copy_link', 'native_share'].includes(channel ?? '')) return
+    void supabase.rpc('record_article_share_event', {
+      p_content_item_id: article.id,
+      p_channel: channel as 'whatsapp' | 'facebook' | 'x' | 'telegram' | 'copy_link' | 'native_share',
+      p_event_type: 'referral_visit',
+    }).then(({ error }) => { if (error) console.error('Não foi possível atribuir a visita:', error) })
+  }, [article?.id, location.search])
   useDocumentTitle(article ? articleTitle(article) : null)
   const alternates = article ? parseAlternates(article.alternates) : undefined
   const original = lang !== 'pt' ? alternates?.find((a) => a.lang === 'pt') : undefined
@@ -78,7 +90,7 @@ export default function ArticlePage() {
               )}
             </div>
             <div className="mt-4">
-              <ShareButtons title={article.title ?? ''} />
+              <ShareButtons title={article.title ?? ''} articleId={article.id} />
             </div>
 
             <ArticleImage
@@ -142,7 +154,7 @@ export default function ArticlePage() {
             )}
 
             <div className="mt-8 border-t border-delvis-line pt-6">
-              <ShareButtons title={article.title ?? ''} />
+              <ShareButtons title={article.title ?? ''} articleId={article.id} />
             </div>
 
             {tags.length > 0 && (
