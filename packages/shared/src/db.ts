@@ -313,6 +313,12 @@ export interface Database {
         Update: Record<string, never>
         Relationships: []
       }
+      article_share_events: {
+        Row: { id: string; content_item_id: string; channel: string; event_type: string; created_at: string }
+        Insert: { id?: string; content_item_id: string; channel: string; event_type: string; created_at?: string }
+        Update: { id?: string; content_item_id?: string; channel?: string; event_type?: string; created_at?: string }
+        Relationships: []
+      }
       content_translations: {
         Row: {
           id: string
@@ -389,6 +395,10 @@ export interface Database {
       }
     }
     Functions: {
+      record_article_share_event: {
+        Args: { p_content_item_id: string; p_channel: string; p_event_type: string }
+        Returns: void
+      }
       is_operator: {
         Args: Record<string, never>
         Returns: boolean
