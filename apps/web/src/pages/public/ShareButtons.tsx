@@ -3,7 +3,7 @@ import { useHydrated } from '../../lib/hydration'
 import { useT } from '../../lib/i18n'
 import { supabase } from '../../lib/supabase'
 
-const NETWORKS = [
+const NETWORKS: { key: 'whatsapp' | 'facebook' | 'x' | 'telegram'; label: string; url: (u: string, title: string) => string; className: string }[] = [
   { key: 'whatsapp', label: 'WhatsApp', url: (u: string, title: string) => `https://wa.me/?text=${encodeURIComponent(`${title} ${u}`)}`, className: 'hover:border-[#25D366] hover:text-[#128C7E]' },
   { key: 'facebook', label: 'Facebook', url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, className: 'hover:border-[#1877F2] hover:text-[#1877F2]' },
   { key: 'x', label: 'X', url: (u: string, title: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(title)}`, className: 'hover:border-delvis-ink hover:text-delvis-ink' },
