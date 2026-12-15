@@ -39,11 +39,14 @@ export default function ArticlePage() {
     if (params.get('utm_source') !== 'footballfront' || params.get('utm_medium') !== 'share') return
     const channel = params.get('utm_content')
     if (!['whatsapp', 'facebook', 'x', 'telegram', 'copy_link', 'native_share'].includes(channel ?? '')) return
-    void supabase.rpc('record_article_share_event', {
-      p_content_item_id: article.id,
-      p_channel: channel as 'whatsapp' | 'facebook' | 'x' | 'telegram' | 'copy_link' | 'native_share',
-      p_event_type: 'referral_visit',
-    }).then(({ error }) => { if (error) console.error('Não foi possível atribuir a visita:', error) })
+    const timer = window.setTimeout(() => {
+      void supabase.rpc('record_article_share_event', {
+        p_content_item_id: article.id,
+        p_channel: channel as 'whatsapp' | 'facebook' | 'x' | 'telegram' | 'copy_link' | 'native_share',
+        p_event_type: 'referral_visit',
+      }).then(({ error }) => { if (error) console.error('Não foi possível atribuir a visita:', error) })
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [article?.id, location.search])
   useDocumentTitle(article ? articleTitle(article) : null)
   const alternates = article ? parseAlternates(article.alternates) : undefined
