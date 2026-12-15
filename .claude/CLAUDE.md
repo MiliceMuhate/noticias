@@ -15,7 +15,7 @@ Um sistema semi-autónomo que deteta notícias reais de **futebol** em feeds RSS
 configurados, **reescreve-as** (nunca inventa, nunca copia literalmente, atribui sempre
 a fonte) e publica-as no **próprio site** — com **um portão de aprovação humana** antes
 de qualquer publicação. Âmbito deliberadamente restrito: só futebol, só artigo, só
-fontes configuradas (nada de pesquisa aberta), só o site (nada de Shorts, posts sociais,
+  fontes configuradas (com pesquisa manual de notícias na web pelo operador), só o site (nada de Shorts, posts sociais,
 nem destinos externos como WordPress/YouTube/redes sociais).
 
 ## Stack
