@@ -15,14 +15,19 @@ async function loadAnalytics(period: Period) {
   const since = period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString()
   const articlesResult = await supabase.from('content_items')
     .select('id,title,published_at,published_url,view_count')
-    .eq('status', 'published').order('published_at', { ascending: false }).limit(500)
+    .eq('status', 'published').order('published_at', { ascending: false }).limit(1000)
   if (articlesResult.error) throw new Error(articlesResult.error.message)
 
-  let query = supabase.from('article_share_events').select('*').order('created_at', { ascending: false }).limit(10000)
-  if (since) query = query.gte('created_at', since)
-  const eventsResult = await query
-  if (eventsResult.error) throw new Error(eventsResult.error.message)
-  return { articles: articlesResult.data as Article[], events: eventsResult.data as ShareEvent[] }
+  const events: ShareEvent[] = []
+  for (let from = 0; ; from += 1000) {
+    let query = supabase.from('article_share_events').select('*').order('created_at', { ascending: false }).range(from, from + 999)
+    if (since) query = query.gte('created_at', since)
+    const result = await query
+    if (result.error) throw new Error(result.error.message)
+    events.push(...(result.data as unknown as ShareEvent[]))
+    if (result.data.length < 1000) break
+  }
+  return { articles: articlesResult.data as Article[], events }
 }
 
 export default function Shares() {
