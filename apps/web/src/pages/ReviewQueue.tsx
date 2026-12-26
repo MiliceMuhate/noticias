@@ -17,21 +17,23 @@ import { supabase } from '../lib/supabase'
  */
 
 interface OriginalityMetadata {
-  verdict: 'pass' | 'review' | 'block'
-  flagged_spans: string[]
-  reasons: string[]
-  containment_5: number
-  longest_common_run: number
+  // tudo opcional: é jsonb sem validação, e um só artigo com metadados
+  // incompletos deitava abaixo a fila de revisão inteira
+  verdict?: 'pass' | 'review' | 'block'
+  flagged_spans?: string[]
+  reasons?: string[]
+  containment_5?: number
+  longest_common_run?: number
 }
 
 /** metadata.self_audit — auditoria por IA (apps/api/app/services/self_audit.py).
  * É ela que decide se o piloto publica sozinho (settings.autopilot_policy). */
 interface AuditMetadata {
   veredicto: 'aprovado' | 'rever' | 'bloquear'
-  resumo: string
-  copiado: { artigo: string; original: string; palavras: number }[]
-  inventado: { trecho: string; porque: string }[]
-  decalcado: { sim: boolean; explicacao: string }
+  resumo?: string
+  copiado?: { artigo: string; original: string; palavras: number }[]
+  inventado?: { trecho: string; porque: string }[]
+  decalcado?: { sim: boolean; explicacao: string }
 }
 
 interface ContentMeta {
@@ -310,13 +312,14 @@ function OriginalityBadge({ originality }: { originality?: OriginalityMetadata }
         title="Portão determinístico: maior sequência de palavras iguais à fonte (LCR) e fração do texto presente na fonte."
         className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
       >
-        🟢 Sem cópia literal · LCR {originality.longest_common_run} · {(originality.containment_5 * 100).toFixed(1)}%
+        🟢 Sem cópia literal · LCR {originality.longest_common_run ?? '—'} ·{' '}
+        {originality.containment_5 != null ? `${(originality.containment_5 * 100).toFixed(1)}%` : '—'}
       </span>
     )
   }
   return (
     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-      🟡 Verificar ({originality.reasons.join(', ')})
+      🟡 Verificar ({originality.reasons?.join(', ') || 'sem detalhes'})
     </span>
   )
 }
@@ -329,7 +332,7 @@ const AUDIT_STYLE: Record<AuditMetadata['veredicto'], { label: string; className
 
 function AuditBadge({ audit }: { audit?: AuditMetadata | null }) {
   if (!audit) return null
-  const style = AUDIT_STYLE[audit.veredicto]
+  const style = AUDIT_STYLE[audit.veredicto] ?? AUDIT_STYLE.rever
   return (
     <span title={audit.resumo} className={`rounded-full px-2 py-0.5 text-xs font-medium ${style.className}`}>
       {style.label}
@@ -339,18 +342,20 @@ function AuditBadge({ audit }: { audit?: AuditMetadata | null }) {
 
 /** O que a auditoria encontrou — o mesmo que impede o piloto de publicar sozinho. */
 function AuditDetails({ audit }: { audit: AuditMetadata }) {
-  const issues = audit.copiado.length + audit.inventado.length + (audit.decalcado.sim ? 1 : 0)
+  const copiado = audit.copiado ?? []
+  const inventado = audit.inventado ?? []
+  const issues = copiado.length + inventado.length + (audit.decalcado?.sim ? 1 : 0)
   if (audit.veredicto === 'aprovado' && issues === 0) return null
   return (
     <details open={audit.veredicto !== 'aprovado'} className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
       <summary className="cursor-pointer font-semibold">
         Auditoria: {audit.resumo}
       </summary>
-      {audit.copiado.length > 0 && (
+      {copiado.length > 0 && (
         <div className="mt-2">
-          <p className="mb-1 font-semibold uppercase tracking-wide text-amber-800">Próximo do original ({audit.copiado.length})</p>
+          <p className="mb-1 font-semibold uppercase tracking-wide text-amber-800">Próximo do original ({copiado.length})</p>
           <ul className="space-y-1.5">
-            {audit.copiado.map((c, i) => (
+            {copiado.map((c, i) => (
               <li key={i} className="grid gap-1 rounded bg-white/60 p-1.5 sm:grid-cols-2">
                 <span>
                   <span className="text-amber-700">nosso:</span> {c.artigo}
@@ -363,11 +368,11 @@ function AuditDetails({ audit }: { audit: AuditMetadata }) {
           </ul>
         </div>
       )}
-      {audit.inventado.length > 0 && (
+      {inventado.length > 0 && (
         <div className="mt-2">
-          <p className="mb-1 font-semibold uppercase tracking-wide text-amber-800">Não está na fonte ({audit.inventado.length})</p>
+          <p className="mb-1 font-semibold uppercase tracking-wide text-amber-800">Não está na fonte ({inventado.length})</p>
           <ul className="space-y-1.5">
-            {audit.inventado.map((c, i) => (
+            {inventado.map((c, i) => (
               <li key={i} className="rounded bg-white/60 p-1.5">
                 “{c.trecho}” — <span className="text-amber-700">{c.porque}</span>
               </li>
@@ -375,10 +380,10 @@ function AuditDetails({ audit }: { audit: AuditMetadata }) {
           </ul>
         </div>
       )}
-      {audit.decalcado.sim && (
+      {audit.decalcado?.sim && (
         <p className="mt-2">
           <span className="font-semibold uppercase tracking-wide text-amber-800">Estrutura decalcada:</span>{' '}
-          {audit.decalcado.explicacao}
+          {audit.decalcado?.explicacao}
         </p>
       )}
     </details>
@@ -427,6 +432,7 @@ function ReviewCard({
   const meta = item.metadata as ContentMeta | null
   const originality = meta?.originality
   const needsReview = originality?.verdict === 'review'
+  const flaggedSpans = originality?.flagged_spans ?? []
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -496,14 +502,14 @@ function ReviewCard({
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.body}</ReactMarkdown>
       </div>
 
-      {needsReview && originality && originality.flagged_spans.length > 0 && sourceText && (
+      {needsReview && flaggedSpans.length > 0 && sourceText && (
         <div className="mt-3 grid gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 sm:grid-cols-2">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-800">
               Frases a verificar (nosso texto)
             </p>
             <ul className="space-y-1 text-xs text-amber-900">
-              {originality.flagged_spans.map((span, i) => (
+              {flaggedSpans.map((span, i) => (
                 <li key={i} className="rounded bg-white/60 p-1.5">
                   {span}
                 </li>
