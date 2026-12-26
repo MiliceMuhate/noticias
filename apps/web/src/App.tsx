@@ -9,6 +9,7 @@ import Automacao from './pages/Automacao'
 import Config from './pages/Config'
 import Costs from './pages/Costs'
 import Hermes from './pages/Hermes'
+import Shares from './pages/Shares'
 import NewsList from './pages/public/NewsList'
 import ArticlePage from './pages/public/ArticlePage'
 import PrivacyPolicy from './pages/public/PrivacyPolicy'
@@ -82,6 +83,7 @@ function Dashboard({ email }: { email: string }) {
             <NavLink to="automacao" className={navClass}>Piloto automático</NavLink>
             <NavLink to="gastos" className={navClass}>Gastos IA</NavLink>
             <NavLink to="hermes" className={navClass}>Hermes</NavLink>
+            <NavLink to="partilhas" className={navClass}>Partilhas</NavLink>
             <NavLink to="config" className={navClass}>Configuração</NavLink>
           </nav>
         </div>
@@ -94,6 +96,7 @@ function Dashboard({ email }: { email: string }) {
           <Route path="automacao" element={<Automacao />} />
           <Route path="gastos" element={<Costs />} />
           <Route path="hermes" element={<Hermes />} />
+          <Route path="partilhas" element={<Shares />} />
           <Route path="config" element={<Config />} />
         </Routes>
       </main>
